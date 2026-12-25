@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Manage Electives | Admin{% endblock %}
+{% block page_title %}Open Electives &amp; Intake Capacity{% endblock %}
+{% block page_subtitle %}Add, edit, deactivate electives and control seat limits for AY {{ academic_session.session_name }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card card-modern p-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-journal-plus text-primary me-2"></i>Add Open Elective</h5>
+      <form method="POST" action="{{ url_for('admin.manage_electives') }}" data-loading="true">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="action" value="create" />
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Offering Department</label>
+          <select class="form-select" name="department_id" required>
+            {% for d in departments %}
+              <option value="{{ d.id }}">{{ d.code }} — {{ d.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Course Code</label>
+          <input type="text" class="form-control text-uppercase" name="course_code" placeholder="e.g., OE1-CSE" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Elective Title</label>
+          <input type="text" class="form-control" name="title" placeholder="e.g., Cloud Security" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Intake Capacity</label>
+          <input type="number" class="form-control" name="intake" min="1" value="75" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Invalid for MDM Track</label>
+          <select class="form-select" name="mdm_restricted_track">
+            {% for val, label in mdm_options %}
+              <option value="{{ val }}" {% if val == 'None' %}selected{% endif %}>
+                {{ 'No MDM Restriction' if val == 'None' else 'Invalid for ' ~ label ~ ' MDM' }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">MDM Restriction Note (Optional)</label>
+          <input type="text" class="form-control" name="mdm_future_restriction" placeholder="e.g., Invalid for Artificial Intelligence MDM" />
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Create Elective</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card card-modern p-4">
+      <h5 class="fw-bold mb-3">Offered Open Electives ({{ electives|length }})</h5>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Code</th>
+              <th>Elective Title &amp; Dept</th>
+              <th class="text-end">Intake</th>
+              <th class="text-end">Filled</th>
+              <th class="text-end">Left</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for e in electives %}
+            <tr>
+              <td><code>{{ e.course_code }}</code></td>
+              <td>
+                <div class="fw-semibold">{{ e.title }}</div>
+                <div class="small text-muted">{{ e.dept_name }}</div>
+                {% if e.mdm_future_restriction %}
+                  <div class="small text-warning-emphasis">{{ e.mdm_future_restriction }}</div>
+                {% endif %}
+              </td>
+              <td class="text-end fw-semibold">{{ e.intake }}</td>
+              <td class="text-end">{{ e.filled_seats }}</td>
+              <td class="text-end fw-bold {% if e.remaining_seats == 0 %}text-danger{% else %}text-success{% endif %}">{{ e.remaining_seats }}</td>
+              <td>
+                {% if e.is_active %}
+                  <span class="badge badge-valid">Active</span>
+                {% else %}
+                  <span class="badge badge-invalid">Inactive</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <div class="d-inline-flex gap-1">
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary btn-sm"
+                    data-bs-toggle="modal"
+                    data-bs-target="#editElectiveModal"
+                    data-id="{{ e.id }}"
+                    data-code="{{ e.course_code }}"
+                    data-title="{{ e.title }}"
+                    data-dept="{{ e.department_id }}"
+                    data-intake="{{ e.intake }}"
+                    data-mdm-track="{{ e.mdm_restricted_track or 'None' }}"
+                    data-mdm="{{ e.mdm_future_restriction or '' }}"
+                  >Edit</button>
+                  <form method="POST" action="{{ url_for('admin.manage_electives') }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="action" value="toggle" />
+                    <input type="hidden" name="elective_id" value="{{ e.id }}" />
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">
+                      {% if e.is_active %}Deactivate{% else %}Activate{% endif %}
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Elective Modal -->
+<div class="modal fade" id="editElectiveModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('admin.manage_electives') }}" data-loading="true">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="action" value="edit" />
+        <input type="hidden" name="elective_id" id="editElectiveId" />
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Edit Open Elective</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Offering Department</label>
+            <select class="form-select" name="department_id" id="editElectiveDept" required>
+              {% for d in departments %}
+                <option value="{{ d.id }}">{{ d.code }} — {{ d.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Course Code</label>
+            <input type="text" class="form-control" name="course_code" id="editElectiveCode" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Elective Title</label>
+            <input type="text" class="form-control" name="title" id="editElectiveTitle" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Intake Capacity</label>
+            <input type="number" class="form-control" name="intake" id="editElectiveIntake" min="1" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Invalid for MDM Track</label>
+            <select class="form-select" name="mdm_restricted_track" id="editElectiveMdmTrack">
+              {% for val, label in mdm_options %}
+                <option value="{{ val }}">{{ 'No MDM Restriction' if val == 'None' else 'Invalid for ' ~ label ~ ' MDM' }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">MDM Restriction Note</label>
+            <input type="text" class="form-control" name="mdm_future_restriction" id="editElectiveMdm" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

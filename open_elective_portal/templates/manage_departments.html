@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Manage Departments | Admin{% endblock %}
+{% block page_title %}Department Management{% endblock %}
+{% block page_subtitle %}Manage engineering branches for Open Elective – I (AY {{ academic_session.session_name }}){% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card card-modern p-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-plus-circle text-primary me-2"></i>Add New Department</h5>
+      <form method="POST" action="{{ url_for('admin.manage_departments') }}" data-loading="true">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="action" value="create" />
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Branch Code</label>
+          <input type="text" class="form-control" name="code" placeholder="e.g., AIDS, CSE, E&TC" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Matrix Short Label</label>
+          <input type="text" class="form-control" name="short_label" placeholder="e.g., EnTC" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Full Department Name</label>
+          <input type="text" class="form-control" name="name" placeholder="e.g., Computer Science and Engineering" required />
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Add Department</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card card-modern p-4">
+      <h5 class="fw-bold mb-3">Engineering Branches ({{ departments|length }})</h5>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Code</th>
+              <th>Department Name</th>
+              <th class="text-end">Students</th>
+              <th class="text-end">Electives</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in departments %}
+            <tr>
+              <td><span class="badge bg-primary-subtle text-primary">{{ d.code }}</span></td>
+              <td class="fw-medium">{{ d.name }}</td>
+              <td class="text-end">{{ d.student_count }}</td>
+              <td class="text-end">{{ d.elective_count }}</td>
+              <td>
+                {% if d.is_active %}
+                  <span class="badge badge-valid">Active</span>
+                {% else %}
+                  <span class="badge badge-invalid">Inactive</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <div class="d-inline-flex gap-1">
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary btn-sm"
+                    data-bs-toggle="modal"
+                    data-bs-target="#editDepartmentModal"
+                    data-id="{{ d.id }}"
+                    data-code="{{ d.code }}"
+                    data-short="{{ d.short_label }}"
+                    data-name="{{ d.name }}"
+                  >Edit</button>
+                  <form method="POST" action="{{ url_for('admin.manage_departments') }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="action" value="toggle" />
+                    <input type="hidden" name="department_id" value="{{ d.id }}" />
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">
+                      {% if d.is_active %}Deactivate{% else %}Activate{% endif %}
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Department Modal -->
+<div class="modal fade" id="editDepartmentModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('admin.manage_departments') }}" data-loading="true">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="action" value="edit" />
+        <input type="hidden" name="department_id" id="editDeptId" />
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Edit Department</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Code</label>
+            <input type="text" class="form-control" name="code" id="editDeptCode" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Matrix Short Label</label>
+            <input type="text" class="form-control" name="short_label" id="editDeptShort" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Department Name</label>
+            <input type="text" class="form-control" name="name" id="editDeptName" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

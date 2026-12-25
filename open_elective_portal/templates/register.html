@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Student Registration | Open Elective – I (OE-I){% endblock %}
+
+{% block auth_content %}
+<div class="auth-shell">
+  <div class="container" style="max-width: 540px;">
+    <div class="card auth-card p-4 p-md-5 bg-white">
+      <div class="text-center mb-4">
+        <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary text-white fw-bold mb-2" style="width:48px;height:48px;">
+          <i class="bi bi-mortarboard-fill fs-5"></i>
+        </div>
+        <h4 class="fw-bold mb-1">Student Registration</h4>
+        <p class="text-muted small mb-0">Open Elective – I (OE-I) • Academic Year 2026-27</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show py-2 small" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('auth.register') }}" data-loading="true">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <div class="row g-3">
+          <div class="col-12">
+            <label for="full_name" class="form-label fw-semibold small">Full Name</label>
+            <input type="text" class="form-control" id="full_name" name="full_name" value="{{ form_data.get('full_name', '') }}" placeholder="e.g., Aarav Kulkarni" required />
+          </div>
+
+          <div class="col-md-6">
+            <label for="roll_number" class="form-label fw-semibold small">Roll Number / PRN</label>
+            <input type="text" class="form-control text-uppercase" id="roll_number" name="roll_number" value="{{ form_data.get('roll_number', '') }}" placeholder="e.g., 2026CSE042" required />
+          </div>
+
+          <div class="col-md-6">
+            <label for="department_id" class="form-label fw-semibold small">Engineering Branch</label>
+            <select class="form-select" id="department_id" name="department_id" required>
+              <option value="">Select branch...</option>
+              {% for dept in departments %}
+                <option value="{{ dept.id }}" {% if form_data.get('department_id')|string == dept.id|string %}selected{% endif %}>
+                  {{ dept.code }} — {{ dept.name }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="col-12">
+            <label for="mdm" class="form-label fw-semibold small">Multidisciplinary Minor (MDM)</label>
+            <select class="form-select" id="mdm" name="mdm" required>
+              <option value="">Select MDM...</option>
+              {% for val, label in mdm_options %}
+                <option value="{{ val }}" {% if form_data.get('mdm') == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            <div class="form-text">Students with Artificial Intelligence MDM cannot select Prompt Engineering; Cyber Security MDM cannot select Information Security.</div>
+          </div>
+
+          <div class="col-12">
+            <label for="email" class="form-label fw-semibold small">Email Address</label>
+            <input type="email" class="form-control" id="email" name="email" value="{{ form_data.get('email', '') }}" placeholder="student@college.edu" required />
+          </div>
+
+          <div class="col-md-6">
+            <label for="password" class="form-label fw-semibold small">Password (min 8 chars)</label>
+            <input type="password" class="form-control" id="password" name="password" minlength="8" required />
+          </div>
+
+          <div class="col-md-6">
+            <label for="confirm_password" class="form-label fw-semibold small">Confirm Password</label>
+            <input type="password" class="form-control" id="confirm_password" name="confirm_password" minlength="8" required />
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold mt-4">
+          <i class="bi bi-person-plus-fill me-1"></i> Register Account
+        </button>
+      </form>
+
+      <div class="text-center mt-4 pt-3 border-top">
+        <span class="text-muted small">Already registered?</span>
+        <a href="{{ url_for('auth.login') }}" class="small fw-semibold text-decoration-none ms-1">Sign In</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

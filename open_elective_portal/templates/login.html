@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Sign In | Open Elective – I (OE-I){% endblock %}
+
+{% block auth_content %}
+<div class="auth-shell">
+  <div class="container" style="max-width: 460px;">
+    <div class="card auth-card p-4 p-md-5 bg-white">
+      <div class="text-center mb-4">
+        <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary text-white fw-bold mb-3" style="width:52px;height:52px;font-size:1.1rem;">
+          OE-I
+        </div>
+        <h4 class="fw-bold mb-1">Open Elective Selection Portal</h4>
+        <p class="text-muted small mb-0">Academic Year 2026-27 • Sign in to continue</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show py-2 small" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('auth.login') }}" data-loading="true">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="mb-3">
+          <label for="identifier" class="form-label fw-semibold small">Email or Roll Number</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
+            <input type="text" class="form-control" id="identifier" name="identifier" value="{{ identifier or '' }}" placeholder="e.g., 2026CSE001 or user@college.edu" required autofocus />
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label for="password" class="form-label fw-semibold small">Password</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light"><i class="bi bi-lock"></i></span>
+            <input type="password" class="form-control" id="password" name="password" placeholder="Enter your password" required />
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+          <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
+        </button>
+      </form>
+
+      <div class="text-center mt-4 pt-3 border-top">
+        <span class="text-muted small">New student for AY 2026-27?</span>
+        <a href="{{ url_for('auth.register') }}" class="small fw-semibold text-decoration-none ms-1">Create Student Account</a>
+        <div class="mt-2">
+          <a href="{{ url_for('auth.matrix_checker') }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-table me-1"></i> View Branch Eligibility Matrix Checker
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

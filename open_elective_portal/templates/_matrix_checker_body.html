@@ -1,0 +1,122 @@
+<!-- Branch & MDM Eligibility Checker -->
+<div class="card card-modern p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+    <div>
+      <h5 class="fw-bold mb-1"><i class="bi bi-check2-circle text-primary me-2"></i>Branch &amp; MDM Open Elective Checker</h5>
+      <p class="text-muted small mb-0">Select any engineering branch and MDM to inspect which Open Elective – I courses are Valid (✓) or Invalid (✗).</p>
+    </div>
+    <form method="GET" action="{{ url_for('auth.matrix_checker') }}" class="d-flex flex-wrap gap-2 align-items-center">
+      <select class="form-select" style="width:auto;" name="branch_id" onchange="this.form.submit()" aria-label="Select branch">
+        {% for d in departments %}
+          <option value="{{ d.id }}" {% if selected_branch and selected_branch.id == d.id %}selected{% endif %}>
+            {{ d.code }} — {{ d.name }}
+          </option>
+        {% endfor %}
+      </select>
+      <select class="form-select" style="width:auto;" name="mdm" onchange="this.form.submit()" aria-label="Select MDM">
+        {% for val, label in mdm_options %}
+          <option value="{{ val }}" {% if selected_mdm == val %}selected{% endif %}>MDM: {{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary">Check</button>
+    </form>
+  </div>
+
+  {% if selected_branch %}
+    {% set valid_items = branch_results|selectattr('is_valid')|list %}
+    {% set invalid_items = branch_results|rejectattr('is_valid')|list %}
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <div class="p-3 rounded-3 bg-success-subtle border border-success-subtle h-100">
+          <div class="fw-bold text-success mb-2">
+            <i class="bi bi-check-circle-fill me-1"></i> Valid Electives for {{ selected_branch.code }} ({{ 'No MDM restriction' if selected_mdm == 'None' else selected_mdm ~ ' MDM' }}) — {{ valid_items|length }}
+          </div>
+          <ul class="mb-0 ps-3 small">
+            {% for item in valid_items %}
+              <li class="mb-1">
+                <strong>{{ item.title }}</strong> ({{ item.dept_short_label }}) — {{ item.remaining_seats }}/{{ item.intake }} seats left
+              </li>
+            {% else %}
+              <li class="text-muted">None</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="p-3 rounded-3 bg-danger-subtle border border-danger-subtle h-100">
+          <div class="fw-bold text-danger mb-2">
+            <i class="bi bi-x-circle-fill me-1"></i> Invalid Electives ({{ invalid_items|length }})
+          </div>
+          <ul class="mb-0 ps-3 small">
+            {% for item in invalid_items %}
+              <li class="mb-1">
+                <strong>{{ item.title }}</strong> ({{ item.dept_short_label }}) — {{ item.reason }}
+              </li>
+            {% else %}
+              <li class="text-success fw-semibold">No restrictions — all 9 electives valid!</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+</div>
+
+<!-- Compact Valid / Invalid Matrix -->
+<div class="card card-modern p-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h5 class="fw-bold mb-0"><i class="bi bi-table text-primary me-2"></i>Compact Valid / Invalid Matrix (AY {{ academic_session.session_name }})</h5>
+      <small class="text-muted">✓ = Valid • ✗ = Not Valid • Highlighted column shows {{ selected_branch.code if selected_branch else 'selected branch' }}.</small>
+    </div>
+    <div class="d-flex gap-2">
+      <span class="badge badge-valid">✓ Valid</span>
+      <span class="badge badge-invalid">✗ Not Valid</span>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-bordered matrix-table align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th style="min-width: 230px;">Open Elective ↓ / Branch →</th>
+          {% for d in departments %}
+            <th class="text-center {% if selected_branch and selected_branch.id == d.id %}table-primary text-primary{% endif %}">
+              {{ d.code }}
+            </th>
+          {% endfor %}
+          <th class="text-center">Intake</th>
+          <th>Invalid for MDM</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in electives %}
+        <tr>
+          <td>
+            <div class="fw-semibold">{{ e.title }}</div>
+            <div class="small text-muted">({{ e.dept_short_label }})</div>
+          </td>
+          {% for d in departments %}
+            {% set is_valid = matrix_map.get((e.id, d.id), False) %}
+            {% set is_col = selected_branch and selected_branch.id == d.id %}
+            <td class="text-center fw-bold {% if not is_valid %}text-danger bg-danger-subtle{% else %}text-success{% endif %} {% if is_col %}border-primary border-2{% endif %}">
+              {{ '✓' if is_valid else '✗' }}
+            </td>
+          {% endfor %}
+          <td class="text-center fw-semibold">{{ e.intake }}</td>
+          <td class="small">
+            {% if e.mdm_restricted_track %}
+              <span class="badge badge-invalid">{{ e.mdm_restricted_track }} ✗</span>
+            {% elif e.mdm_future_restriction %}
+              <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">{{ e.mdm_future_restriction }}</span>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>

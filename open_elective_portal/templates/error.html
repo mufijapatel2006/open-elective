@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }} | Open Elective – I{% endblock %}
+
+{% block auth_content %}
+<div class="auth-shell">
+  <div class="card auth-card p-5 text-center bg-white" style="max-width:480px;">
+    <div class="display-4 fw-bold text-primary mb-2">{{ code }}</div>
+    <h4 class="fw-bold mb-2">{{ title }}</h4>
+    <p class="text-muted mb-3">{{ message }}</p>
+    {% if details %}
+      <div class="alert alert-light border text-start small font-monospace mb-4">{{ details }}</div>
+    {% endif %}
+    <a href="{{ url_for('auth.index') }}" class="btn btn-primary">Retry / Return to Portal</a>
+  </div>
+</div>
+{% endblock %}

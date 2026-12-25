@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | Open Elective – I{% endblock %}
+{% block page_title %}Administrator Dashboard{% endblock %}
+{% block page_subtitle %}Academic Year {{ academic_session.session_name }} • System Overview &amp; Schedule Control{% endblock %}
+
+{% block content %}
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">Registered Students</div>
+          <div class="fs-3 fw-bold mt-1">{{ counts.total_students }}</div>
+          <div class="small text-muted">Active student accounts</div>
+        </div>
+        <div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-people-fill"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">Departments</div>
+          <div class="fs-3 fw-bold mt-1">{{ counts.total_departments }}</div>
+          <div class="small text-muted">Active engineering branches</div>
+        </div>
+        <div class="stat-icon bg-info-subtle text-info"><i class="bi bi-building"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">Available Electives</div>
+          <div class="fs-3 fw-bold mt-1">{{ counts.total_electives }}</div>
+          <div class="small text-muted">Total intake: {{ counts.total_intake }} seats</div>
+        </div>
+        <div class="stat-icon bg-warning-subtle text-warning"><i class="bi bi-journal-bookmark-fill"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">Selections Submitted</div>
+          <div class="fs-3 fw-bold text-success mt-1">{{ counts.total_selections }}</div>
+          <div class="small text-muted">{{ [counts.total_intake - counts.total_selections, 0]|max }} seats remaining</div>
+        </div>
+        <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-check2-circle"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Selection Window & MDM Future Config -->
+  <div class="col-lg-5">
+    <div class="card card-modern p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-sliders text-primary me-2"></i>Selection Window Control</h5>
+        <span class="badge {% if window_open %}badge-valid{% else %}badge-invalid{% endif %}">
+          {% if window_open %}Open{% else %}Closed{% endif %}
+        </span>
+      </div>
+      <p class="small text-muted mb-3">{{ window_message }}</p>
+
+      <form method="POST" action="{{ url_for('admin.update_settings') }}" data-loading="true">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Opening Date &amp; Time</label>
+          <input type="datetime-local" class="form-control" name="opens_at" value="{{ settings.opens_at.strftime('%Y-%m-%dT%H:%M') if settings else '' }}" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Closing Deadline</label>
+          <input type="datetime-local" class="form-control" name="closes_at" value="{{ settings.closes_at.strftime('%Y-%m-%dT%H:%M') if settings else '' }}" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Portal Selection Switch</label>
+          <select class="form-select" name="is_selection_open">
+            <option value="1" {% if settings and settings.is_selection_open %}selected{% endif %}>Enabled (Allow within dates)</option>
+            <option value="0" {% if settings and not settings.is_selection_open %}selected{% endif %}>Paused (Block all student submissions)</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">MDM Future Configuration Note (Admin Reference)</label>
+          <textarea class="form-control form-control-sm" name="mdm_future_policy_note" rows="2">{{ settings.mdm_future_policy_note or '' if settings else '' }}</textarea>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">
+          <i class="bi bi-save me-1"></i> Save Window Settings
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Department-wise Statistics -->
+  <div class="col-lg-7">
+    <div class="card card-modern p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-bar-chart-fill text-primary me-2"></i>Department-wise Student Statistics</h5>
+        <a href="{{ url_for('admin.manage_students') }}" class="btn btn-outline-primary btn-sm">View Students</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Code</th>
+              <th>Department</th>
+              <th class="text-end">Registered</th>
+              <th class="text-end">Selected</th>
+              <th class="text-end">Pending</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in dept_stats %}
+            <tr>
+              <td><span class="badge bg-primary-subtle text-primary">{{ d.code }}</span></td>
+              <td class="small fw-medium">{{ d.name }}</td>
+              <td class="text-end fw-semibold">{{ d.registered_students }}</td>
+              <td class="text-end text-success fw-semibold">{{ d.submitted_selections }}</td>
+              <td class="text-end text-muted">{{ [d.registered_students - d.submitted_selections, 0]|max }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Elective Seat Availability -->
+<div class="card card-modern p-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h5 class="fw-bold mb-0"><i class="bi bi-journal-check text-primary me-2"></i>Elective Seat Occupancy</h5>
+      <small class="text-muted">Live remaining capacity across all active Open Electives (AY {{ academic_session.session_name }}).</small>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('admin.manage_electives') }}" class="btn btn-outline-primary btn-sm">Manage Electives</a>
+      <a href="{{ url_for('admin.export_selections', format='xlsx') }}" class="btn btn-success btn-sm">
+        <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
+      </a>
+      <a href="{{ url_for('admin.export_selections', format='csv') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-filetype-csv me-1"></i> Export CSV
+      </a>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Code</th>
+          <th>Open Elective</th>
+          <th>Offering Department</th>
+          <th class="text-end">Intake</th>
+          <th class="text-end">Filled</th>
+          <th class="text-end">Remaining</th>
+          <th style="min-width:140px;">Utilization</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in elective_stats %}
+        {% set pct = ((e.filled_seats / e.intake) * 100)|round|int if e.intake > 0 else 0 %}
+        <tr>
+          <td><code>{{ e.course_code }}</code></td>
+          <td class="fw-semibold">{{ e.title }}</td>
+          <td class="small text-muted">{{ e.dept_name }}</td>
+          <td class="text-end">{{ e.intake }}</td>
+          <td class="text-end fw-semibold">{{ e.filled_seats }}</td>
+          <td class="text-end fw-bold {% if e.remaining_seats == 0 %}text-danger{% else %}text-success{% endif %}">
+            {{ e.remaining_seats }}
+          </td>
+          <td>
+            <div class="progress" style="height: 8px;">
+              <div class="progress-bar {% if e.remaining_seats == 0 %}bg-danger{% else %}bg-primary{% endif %}" style="width: {{ [pct, 100]|min }}%;"></div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Selection Confirmation Slip | Open Elective – I{% endblock %}
+{% block page_title %}Selection Confirmation Slip{% endblock %}
+{% block page_subtitle %}Printable Academic Record • AY {{ academic_session.session_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+  <a href="{{ url_for('student.dashboard') }}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+  </a>
+  <button type="button" class="btn btn-primary" onclick="window.print()">
+    <i class="bi bi-printer-fill me-1"></i> Print Confirmation
+  </button>
+</div>
+
+<div class="card card-modern p-4 p-md-5 mx-auto" style="max-width: 780px;">
+  <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-4">
+    <div>
+      <span class="badge bg-primary-subtle text-primary mb-2">OFFICIAL ACKNOWLEDGEMENT</span>
+      <h3 class="fw-bold mb-1">Open Elective – I (OE-I) Selection Confirmation</h3>
+      <div class="text-muted">Academic Year: <strong>{{ academic_session.session_name }}</strong></div>
+    </div>
+    <div class="text-end">
+      <div class="badge badge-valid px-3 py-2 fs-6">CONFIRMED</div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6">
+      <div class="text-muted small">Student Name</div>
+      <div class="fw-bold fs-6">{{ user.full_name }}</div>
+    </div>
+    <div class="col-sm-6">
+      <div class="text-muted small">Roll Number / PRN</div>
+      <div class="fw-bold fs-6">{{ user.roll_number }}</div>
+    </div>
+    <div class="col-sm-6">
+      <div class="text-muted small">Email Address</div>
+      <div class="fw-semibold">{{ user.email }}</div>
+    </div>
+    <div class="col-sm-6">
+      <div class="text-muted small">Home Engineering Branch</div>
+      <div class="fw-semibold">{{ user.dept_code }} — {{ user.dept_name }}</div>
+    </div>
+    <div class="col-sm-6">
+      <div class="text-muted small">Multidisciplinary Minor (MDM)</div>
+      <div class="fw-semibold">{{ 'None of the above' if (not user.mdm or user.mdm == 'None') else user.mdm }}</div>
+    </div>
+  </div>
+
+  <div class="p-4 rounded-3 bg-light border mb-4">
+    <div class="text-muted small text-uppercase fw-semibold mb-1">Allocated Open Elective</div>
+    <h4 class="fw-bold text-primary mb-1">{{ selected.elective_title }}</h4>
+    <div class="text-dark">Course Code: <strong>{{ selected.course_code }}</strong></div>
+    <div class="text-muted">Offering Department: <strong>{{ selected.offering_dept_name }}</strong></div>
+    <div class="text-muted mt-2 small">
+      Confirmed On: <strong>{{ selected.selected_at.strftime('%d %B %Y at %I:%M:%S %p') }}</strong>
+    </div>
+  </div>
+
+  <div class="small text-muted border-top pt-3 d-flex justify-content-between flex-wrap gap-2">
+    <span>Selection ID: #OE1-{{ selected.selection_id }}</span>
+    <span>Generated via Open Elective Selection Management System (AY {{ academic_session.session_name }})</span>
+  </div>
+</div>
+{% endblock %}

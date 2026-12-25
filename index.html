@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Open Elective – I (OE-I) | AY 2026-27 Portal</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-badge">OE-I</div>
+          <div>
+            <div class="brand-kicker">Academic Year 2026-27 • Course Allocation &amp; Eligibility</div>
+            <h1>Open Elective – I (OE-I) Portal</h1>
+          </div>
+        </div>
+        <div class="kpi-strip" aria-label="Summary statistics">
+          <div class="kpi-pill">
+            <span class="kpi-label">Electives</span>
+            <span class="kpi-value" id="kpi-electives">9</span>
+          </div>
+          <div class="kpi-pill">
+            <span class="kpi-label">Total Intake</span>
+            <span class="kpi-value" id="kpi-intake">975</span>
+          </div>
+          <div class="kpi-pill">
+            <span class="kpi-label">Allocated</span>
+            <span class="kpi-value" id="kpi-allocated">0</span>
+          </div>
+          <div class="kpi-pill kpi-accent">
+            <span class="kpi-label">Seats Left</span>
+            <span class="kpi-value" id="kpi-remaining">975</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="tab-bar" role="tablist" aria-label="Portal views">
+        <button class="tab-btn active" role="tab" aria-selected="true" data-tab="eligibility">
+          Eligibility &amp; Registration
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="matrix">
+          Compact Valid / Invalid Matrix
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="intake">
+          Intake &amp; Allocations
+        </button>
+      </nav>
+    </header>
+
+    <main class="main-content">
+      <!-- TAB 1: ELIGIBILITY & REGISTRATION -->
+      <section id="tab-eligibility" class="tab-panel active" role="tabpanel">
+        <div class="split-layout">
+          <aside class="card sidebar-card">
+            <div class="card-header">
+              <h2>Student Profile &amp; Eligibility</h2>
+              <p class="muted">Select your branch and MDM to check valid Open Elective – I options.</p>
+            </div>
+
+            <form id="registration-form" class="stack-form" novalidate>
+              <div class="field">
+                <label for="student-name">Student Name</label>
+                <input type="text" id="student-name" placeholder="e.g., Aarav Kulkarni" autocomplete="off" />
+              </div>
+
+              <div class="field">
+                <label for="student-id">PRN / Roll Number</label>
+                <input type="text" id="student-id" placeholder="e.g., 2026CSE042" autocomplete="off" />
+              </div>
+
+              <div class="field">
+                <label for="branch-select">Home Branch</label>
+                <select id="branch-select"></select>
+              </div>
+
+              <div class="field">
+                <label for="mdm-select">Multidisciplinary Minor (MDM)</label>
+                <select id="mdm-select">
+                  <option value="None">None / Other MDM</option>
+                  <option value="Artificial Intelligence">Artificial Intelligence</option>
+                  <option value="Cyber Security">Cyber Security</option>
+                </select>
+                <span class="field-hint">Courses conflicting with your MDM are automatically marked invalid.</span>
+              </div>
+
+              <div class="eligibility-summary" id="profile-summary"></div>
+
+              <div class="field-actions">
+                <button type="button" class="btn btn-secondary" id="reset-filter-btn">Reset Selection</button>
+              </div>
+            </form>
+
+            <div class="legend-box">
+              <div class="legend-title">Matrix Rule Legend</div>
+              <div class="legend-items">
+                <span class="badge badge-valid">✓ Valid</span>
+                <span class="badge badge-invalid">✗ Not Valid</span>
+              </div>
+            </div>
+          </aside>
+
+          <section class="courses-column">
+            <div class="section-toolbar">
+              <div>
+                <h2>Offered Open Electives</h2>
+                <p class="muted" id="courses-subtitle">Showing all 9 electives for AY 2026-27</p>
+              </div>
+              <div class="filter-chips" role="group" aria-label="Filter electives">
+                <button type="button" class="chip active" data-filter="all">All (9)</button>
+                <button type="button" class="chip" data-filter="valid">Valid Only</button>
+                <button type="button" class="chip" data-filter="invalid">Invalid Only</button>
+              </div>
+            </div>
+
+            <div id="toast-banner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+
+            <div id="electives-grid" class="electives-grid"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- TAB 2: COMPACT VALID / INVALID MATRIX -->
+      <section id="tab-matrix" class="tab-panel" role="tabpanel">
+        <div class="card">
+          <div class="card-header row-between">
+            <div>
+              <h2>Compact Valid / Invalid Matrix</h2>
+              <p class="muted">
+                Click any cell to inspect exact branch &amp; MDM eligibility rules. Highlighted column reflects your selected branch.
+              </p>
+            </div>
+            <div class="matrix-controls">
+              <label class="inline-label" for="matrix-branch-highlight">Highlight Branch:</label>
+              <select id="matrix-branch-highlight"></select>
+            </div>
+          </div>
+
+          <div id="matrix-inspector" class="matrix-inspector">
+            Select a cell in the matrix below to inspect branch and MDM eligibility details.
+          </div>
+
+          <div class="table-scroll">
+            <table class="matrix-table" id="matrix-table">
+              <thead>
+                <tr id="matrix-head-row"></tr>
+              </thead>
+              <tbody id="matrix-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: INTAKE & ALLOCATIONS -->
+      <section id="tab-intake" class="tab-panel" role="tabpanel">
+        <div class="stack-lg">
+          <div class="card">
+            <div class="card-header row-between">
+              <div>
+                <h2>Department-wise Open Elective Intake (AY 2026-27)</h2>
+                <p class="muted">Official seat matrix and real-time simulated allocations.</p>
+              </div>
+              <div class="action-row">
+                <button type="button" class="btn btn-secondary" id="seed-demo-btn">Load Sample Students</button>
+                <button type="button" class="btn btn-secondary" id="export-csv-btn">Export CSV</button>
+                <button type="button" class="btn btn-danger-outline" id="clear-allocations-btn">Clear All</button>
+              </div>
+            </div>
+
+            <div class="table-scroll">
+              <table class="data-table" id="intake-table">
+                <thead>
+                  <tr>
+                    <th>Department</th>
+                    <th>Open Elective Offered</th>
+                    <th>Home Code</th>
+                    <th class="num">Intake</th>
+                    <th class="num">Allocated</th>
+                    <th class="num">Remaining</th>
+                    <th>Occupancy</th>
+                    <th>Invalid for MDM</th>
+                  </tr>
+                </thead>
+                <tbody id="intake-body"></tbody>
+                <tfoot>
+                  <tr id="intake-total-row"></tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header row-between">
+              <div>
+                <h2>Allocated Students Roster</h2>
+                <p class="muted">Students enrolled in Open Elective – I using validated matrix rules.</p>
+              </div>
+              <div class="roster-filters">
+                <input type="search" id="roster-search" placeholder="Search name, PRN, branch, elective..." />
+              </div>
+            </div>
+
+            <div class="table-scroll">
+              <table class="data-table" id="roster-table">
+                <thead>
+                  <tr>
+                    <th>PRN / Roll No</th>
+                    <th>Student Name</th>
+                    <th>Branch</th>
+                    <th>MDM</th>
+                    <th>Allocated Elective</th>
+                    <th>Host Dept</th>
+                    <th class="num">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="roster-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script defer src="app.js"></script>
+</body>
+</html>

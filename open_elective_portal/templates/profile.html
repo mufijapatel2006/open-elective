@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}My Profile | Open Elective – I{% endblock %}
+{% block page_title %}Account Profile &amp; Security{% endblock %}
+{% block page_subtitle %}Manage your personal information and password{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card card-modern p-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-person-lines-fill text-primary me-2"></i>Profile Details</h5>
+      <form method="POST" action="{{ url_for('auth.profile') }}" data-loading="true">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="action" value="update_profile" />
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Full Name</label>
+          <input type="text" class="form-control" name="full_name" value="{{ user.full_name }}" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Email Address</label>
+          <input type="email" class="form-control" value="{{ user.email }}" disabled />
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            <label class="form-label small fw-semibold">Role</label>
+            <input type="text" class="form-control text-uppercase" value="{{ user.role }}" disabled />
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label small fw-semibold">{% if user.role == 'faculty' %}Employee Code{% else %}Roll Number{% endif %}</label>
+            <input type="text" class="form-control" value="{{ faculty_profile.employee_code if faculty_profile else (user.roll_number or '—') }}" disabled />
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Department / Branch</label>
+          <input type="text" class="form-control" value="{{ user.dept_name or 'All Departments (Administration)' }}" disabled />
+        </div>
+        {% if user.role == 'student' %}
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Multidisciplinary Minor (MDM)</label>
+          <input type="text" class="form-control" value="{{ 'None of the above' if (not user.mdm or user.mdm == 'None') else user.mdm }}" disabled />
+        </div>
+        {% endif %}
+        <button type="submit" class="btn btn-primary">Save Name</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card card-modern p-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-key-fill text-primary me-2"></i>Change Password</h5>
+      <form method="POST" action="{{ url_for('auth.profile') }}" data-loading="true">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="action" value="change_password" />
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Current Password</label>
+          <input type="password" class="form-control" name="current_password" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">New Password (min 8 chars)</label>
+          <input type="password" class="form-control" name="new_password" minlength="8" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Confirm New Password</label>
+          <input type="password" class="form-control" name="confirm_password" minlength="8" required />
+        </div>
+        <button type="submit" class="btn btn-outline-primary">Update Password</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Faculty Dashboard | Open Elective – I{% endblock %}
+{% block page_title %}Faculty Allocation Dashboard{% endblock %}
+{% block page_subtitle %}Academic Year {{ academic_session.session_name }} • Elective-wise Enrolled Students &amp; Seat Availability{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">Active Electives</div>
+          <div class="fs-3 fw-bold mt-1">{{ electives|length }}</div>
+          <div class="small text-muted">Total intake: {{ total_intake }} seats</div>
+        </div>
+        <div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-journal-text"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">Total Enrolled</div>
+          <div class="fs-3 fw-bold text-success mt-1">{{ total_enrolled }}</div>
+          <div class="small text-muted">{{ [total_intake - total_enrolled, 0]|max }} seats remaining</div>
+        </div>
+        <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-person-check-fill"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">Assigned Elective</div>
+          <div class="fs-6 fw-bold mt-1">{{ faculty_profile.assigned_elective_title if faculty_profile and faculty_profile.assigned_elective_title else 'All Electives View' }}</div>
+          <div class="small text-muted">{{ faculty_profile.designation if faculty_profile else 'Faculty Member' }}</div>
+        </div>
+        <div class="stat-icon bg-info-subtle text-info"><i class="bi bi-award-fill"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Elective-wise Summary -->
+<div class="card card-modern p-4 mb-4">
+  <h5 class="fw-bold mb-3"><i class="bi bi-grid-3x3-gap-fill text-primary me-2"></i>Elective-wise Enrollment &amp; Remaining Seats</h5>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Code</th>
+          <th>Open Elective</th>
+          <th>Offering Department</th>
+          <th class="text-end">Intake</th>
+          <th class="text-end">Enrolled</th>
+          <th class="text-end">Remaining</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in electives %}
+        <tr>
+          <td><code>{{ e.course_code }}</code></td>
+          <td class="fw-semibold">{{ e.title }}</td>
+          <td class="small text-muted">{{ e.dept_name }}</td>
+          <td class="text-end">{{ e.intake }}</td>
+          <td class="text-end fw-semibold text-primary">{{ e.filled_seats }}</td>
+          <td class="text-end fw-bold {% if e.remaining_seats == 0 %}text-danger{% else %}text-success{% endif %}">{{ e.remaining_seats }}</td>
+          <td class="text-end">
+            <a href="{{ url_for('faculty.dashboard', elective_id=e.id) }}" class="btn btn-outline-primary btn-sm">View Roster</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Enrolled Student Roster -->
+<div class="card card-modern p-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h5 class="fw-bold mb-0"><i class="bi bi-people-fill text-primary me-2"></i>Enrolled Students ({{ records|length }})</h5>
+      <small class="text-muted">Filter by elective, branch, or search by student name / roll number.</small>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('faculty.export_allocations', format='xlsx', q=search, department_id=dept_filter, elective_id=elective_filter) }}" class="btn btn-success btn-sm">
+        <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
+      </a>
+      <a href="{{ url_for('faculty.export_allocations', format='csv', q=search, department_id=dept_filter, elective_id=elective_filter) }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-filetype-csv me-1"></i> Export CSV
+      </a>
+    </div>
+  </div>
+
+  <form method="GET" action="{{ url_for('faculty.dashboard') }}" class="row g-2 mb-3">
+    <div class="col-md-4">
+      <input type="search" class="form-control" name="q" value="{{ search }}" placeholder="Search student name or roll number..." />
+    </div>
+    <div class="col-md-3">
+      <select class="form-select" name="elective_id">
+        <option value="">All Electives</option>
+        {% for e in electives %}
+          <option value="{{ e.id }}" {% if elective_filter == e.id|string %}selected{% endif %}>{{ e.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <select class="form-select" name="department_id">
+        <option value="">All Student Branches</option>
+        {% for d in departments %}
+          <option value="{{ d.id }}" {% if dept_filter == d.id|string %}selected{% endif %}>{{ d.code }} — {{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-primary w-100">Filter</button>
+      <a href="{{ url_for('faculty.dashboard') }}" class="btn btn-outline-secondary">Reset</a>
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Roll Number</th>
+          <th>Student Name</th>
+          <th>Branch</th>
+          <th>MDM</th>
+          <th>Enrolled Elective</th>
+          <th>Course Code</th>
+          <th>Confirmed At</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td><code>{{ r.roll_number }}</code></td>
+          <td class="fw-semibold">{{ r.student_name }}</td>
+          <td><span class="badge bg-primary-subtle text-primary">{{ r.student_dept_code }}</span></td>
+          <td class="small">{{ 'None' if (not r.student_mdm or r.student_mdm == 'None') else r.student_mdm }}</td>
+          <td class="fw-medium">{{ r.elective_title }}</td>
+          <td><code>{{ r.course_code }}</code></td>
+          <td class="small text-muted">{{ r.selected_at.strftime('%d %b %Y, %I:%M %p') if r.selected_at else '' }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="text-center text-muted py-4">No enrolled students match your current filters.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

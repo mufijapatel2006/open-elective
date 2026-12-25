@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Eligibility Matrix | Admin{% endblock %}
+{% block page_title %}Compact Valid / Invalid Eligibility Matrix{% endblock %}
+{% block page_subtitle %}Dynamically configure branch eligibility rules &amp; MDM future configuration{% endblock %}
+
+{% block content %}
+<div class="alert alert-info small mb-4">
+  <i class="bi bi-info-circle-fill me-2"></i>
+  <strong>Policy Note:</strong> MDM restrictions (such as Artificial Intelligence for Prompt Engineering and Cyber Security for Information Security) are maintained separately as an <strong>administrator-confirmed future configuration</strong> and are not treated as engineering branches.
+</div>
+
+<div class="card card-modern p-4">
+  <form method="POST" action="{{ url_for('admin.eligibility_matrix') }}" data-loading="true">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <input type="hidden" name="action" value="save_matrix" />
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <div>
+        <h5 class="fw-bold mb-0">Branch × Elective Matrix (AY {{ academic_session.session_name }})</h5>
+        <small class="text-muted">Toggle any checkbox to mark a branch Valid or Invalid, then click Save Matrix.</small>
+      </div>
+      <button type="submit" class="btn btn-primary fw-semibold">
+        <i class="bi bi-check2-all me-1"></i> Save Eligibility Matrix
+      </button>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-bordered matrix-table align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th style="min-width: 240px;">Open Elective ↓ / Branch →</th>
+            {% for d in departments %}
+              <th class="text-center">{{ d.code }}</th>
+            {% endfor %}
+            <th style="min-width: 240px;">Invalid for MDM</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in electives %}
+          <tr>
+            <td>
+              <div class="fw-semibold">{{ e.title }}</div>
+              <div class="small text-muted">({{ e.dept_short_label }}) • Intake {{ e.intake }}</div>
+            </td>
+            {% for d in departments %}
+              {% set is_valid = matrix_map.get((e.id, d.id), False) %}
+              <td class="text-center {% if not is_valid %}table-danger{% endif %}">
+                <div class="form-check d-flex flex-column align-items-center m-0">
+                  <input
+                    class="form-check-input matrix-checkbox m-0"
+                    type="checkbox"
+                    name="cell_{{ e.id }}_{{ d.id }}"
+                    value="1"
+                    {% if is_valid %}checked{% endif %}
+                  />
+                  <span class="matrix-status-text badge mt-1 {% if is_valid %}badge-valid{% else %}badge-invalid{% endif %}">
+                    {{ 'Valid' if is_valid else 'Invalid' }}
+                  </span>
+                </div>
+              </td>
+            {% endfor %}
+            <td>
+              <select class="form-select form-select-sm mb-1" name="mdm_track_{{ e.id }}">
+                {% for val, label in mdm_options %}
+                  <option value="{{ val }}" {% if (e.mdm_restricted_track or 'None') == val %}selected{% endif %}>
+                    {{ 'None' if val == 'None' else label ~ ' ✗' }}
+                  </option>
+                {% endfor %}
+              </select>
+              <input
+                type="text"
+                class="form-control form-control-sm mb-1"
+                name="mdm_note_{{ e.id }}"
+                value="{{ e.mdm_future_restriction or '' }}"
+                placeholder="No MDM restriction"
+              />
+              <div class="form-check form-switch small">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  name="mdm_enabled_{{ e.id }}"
+                  value="1"
+                  id="mdmSwitch{{ e.id }}"
+                  {% if e.mdm_enforcement_enabled %}checked{% endif %}
+                />
+                <label class="form-check-label text-muted" for="mdmSwitch{{ e.id }}">Enforce MDM rule</label>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </form>
+</div>
+{% endblock %}
